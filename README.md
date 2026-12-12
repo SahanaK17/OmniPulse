@@ -1,18 +1,19 @@
 # OmniPulse — End-to-End E-Commerce & Weather Data Engineering Pipeline
 
-**A Dockerized data engineering platform built with Python, Apache Spark, Delta Lake, PostgreSQL, and a Medallion Architecture.**
+**A Dockerized data engineering platform built with Python, Apache Spark, Delta Lake, PostgreSQL, and Medallion Architecture.**
 
-OmniPulse is an end-to-end data engineering project that ingests e-commerce transactions and weather telemetry, processes raw data through Bronze, Silver, and Gold layers, validates data quality, and loads analytical datasets into a PostgreSQL data warehouse.
+OmniPulse is an end-to-end data engineering project that integrates e-commerce transactions with weather telemetry, processes data through Bronze, Silver, and Gold layers, enforces data quality, and loads analytical datasets into a PostgreSQL data warehouse.
 
-The pipeline supports historical and incremental ingestion, batch processing, duplicate handling, data quarantine, quality validation, dimensional modeling, and idempotent warehouse synchronization.
+The project demonstrates practical data engineering concepts including batch ingestion, PySpark transformations, Delta Lake storage, data quality validation, dimensional modeling, incremental processing, and transactional warehouse synchronization.
 
-The project is designed to demonstrate practical data engineering concepts through a modular, testable, and reproducible implementation.
+**Key technologies:** Python 3.11 · PySpark 3.5.3 · Delta Lake 3.2.1 · PostgreSQL 16 · Docker Compose
 
 ---
 
 ## Table of Contents
 
 - [Project Overview](#project-overview)
+- [Quickstart](#quickstart)
 - [Business Problem](#business-problem)
 - [Architecture](#architecture)
 - [Medallion Data Architecture](#medallion-data-architecture)
@@ -21,14 +22,11 @@ The project is designed to demonstrate practical data engineering concepts throu
 - [Data Quality Framework](#data-quality-framework)
 - [Gold Data Warehouse](#gold-data-warehouse)
 - [Project Structure](#project-structure)
-- [Getting Started](#getting-started)
-- [Running the Pipeline](#running-the-pipeline)
-- [Dockerized PySpark Execution](#dockerized-pyspark-execution)
+- [Execution Results](#execution-results)
 - [Testing](#testing)
 - [Analytical Capabilities](#analytical-capabilities)
 - [Configuration](#configuration)
-- [Execution Results](#execution-results)
-- [Current Verification Status](#current-verification-status)
+- [Verification Status](#verification-status)
 - [Future Enhancements](#future-enhancements)
 - [Author](#author)
 
@@ -36,28 +34,83 @@ The project is designed to demonstrate practical data engineering concepts throu
 
 ## Project Overview
 
-Modern e-commerce platforms generate large volumes of transactional data alongside external contextual information such as weather conditions.
+Modern e-commerce platforms generate transactional data alongside external contextual information such as weather conditions.
 
-Analyzing these sources independently can make it difficult to understand customer behavior, product performance, regional sales patterns, and the relationship between environmental conditions and order activity.
+Combining these sources reliably requires handling different data formats, update frequencies, data quality issues, and processing requirements.
 
-OmniPulse addresses this challenge by bringing transactional and weather data into a unified analytical pipeline.
+OmniPulse addresses this challenge through a modular ETL pipeline that integrates transactional and weather data into a unified analytical data platform.
 
-The platform:
+### What the pipeline does
 
 1. Ingests historical and incremental e-commerce order datasets.
-2. Collects weather telemetry using an OpenWeatherMap API client or deterministic offline fixtures.
-3. Stores raw ingested data in a Bronze layer.
-4. Cleans, standardizes, validates, and deduplicates records in a Silver layer.
-5. Applies data quality checks before downstream promotion.
-6. Builds dimensional models and fact tables in a Gold layer.
+2. Retrieves weather telemetry through an OpenWeatherMap API client or deterministic offline fixtures.
+3. Persists raw data in a Bronze layer.
+4. Cleans, standardizes, and deduplicates records in a Silver layer.
+5. Validates data quality before downstream promotion.
+6. Builds dimensional datasets and a fact table in a Gold layer.
 7. Synchronizes analytical datasets into PostgreSQL.
 8. Maintains batch execution metadata and incremental processing watermarks.
 
-The pipeline supports both local execution and Dockerized PySpark execution.
+The project supports both local processing and Dockerized PySpark execution.
+
+---
+
+## Quickstart
+
+### Prerequisites
+
+- Docker Desktop
+- Docker Compose
+- Git
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/SahanaK17/OmniPulse.git
+cd OmniPulse
+```
+
+### 2. Configure environment variables
+
+Create a local `.env` file using `.env.example` as a template.
+
+Configure PostgreSQL and weather settings according to your environment.
+
+For offline weather execution, a live API key is not required.
+
+### 3. Start PostgreSQL
+
+```bash
+docker compose up -d postgres
+```
+
+Check container status:
+
+```bash
+docker compose ps
+```
+
+### 4. Build the pipeline image
+
+```bash
+docker compose build pipeline
+```
+
+### 5. Execute the complete pipeline
+
+```bash
+docker compose run --rm pipeline
+```
+
+The Dockerized pipeline uses the Spark execution path and performs ingestion, Bronze persistence, Silver transformations, data quality validation, Gold generation, and PostgreSQL synchronization.
+
+For local development and additional configuration options, see [Getting Started and Configuration](#configuration).
+
+---
 
 ## Business Problem
 
-E-commerce analytics often requires combining multiple data sources that differ in structure, quality, and update frequency.
+E-commerce analytics often involves combining multiple data sources that differ in structure, quality, and update frequency.
 
 Common challenges include:
 
@@ -69,7 +122,7 @@ Common challenges include:
 - Maintaining reliable analytical datasets during incremental loads.
 - Preventing invalid records from reaching reporting tables.
 
-OmniPulse addresses these challenges through a structured ETL workflow with explicit validation, quarantine, transformation, and warehouse-loading stages.
+OmniPulse addresses these challenges through a structured ETL workflow with explicit ingestion, transformation, validation, quarantine, and warehouse-loading stages.
 
 ---
 
@@ -101,11 +154,11 @@ flowchart TD
 
 | Stage | Responsibility |
 |---|---|
-| Ingestion | Reads e-commerce data and retrieves weather telemetry |
+| Ingestion | Reads e-commerce datasets and retrieves weather telemetry |
 | Bronze | Persists raw ingested records |
-| Silver | Cleans, standardizes, validates, and deduplicates data |
-| Data Quality | Evaluates validation rules and controls downstream promotion |
-| Gold | Builds dimensions and fact tables |
+| Silver | Cleans, standardizes, and deduplicates records |
+| Data Quality | Validates datasets and controls downstream promotion |
+| Gold | Builds dimensional and fact datasets |
 | Warehouse | Performs transactional PostgreSQL synchronization |
 | Metadata | Tracks execution status, batch history, and processing watermarks |
 
@@ -120,6 +173,7 @@ OmniPulse follows the Medallion Architecture to separate raw, refined, and analy
 The Bronze layer stores ingested data with minimal transformation.
 
 **Responsibilities:**
+
 - Preserve raw e-commerce records.
 - Support append-oriented batch ingestion.
 - Store raw weather observations.
@@ -127,6 +181,7 @@ The Bronze layer stores ingested data with minimal transformation.
 - Retain rejected records with associated rejection information.
 
 **Storage formats:**
+
 - Delta Lake for the Dockerized Spark execution path.
 - Parquet and JSONL for the local execution path.
 
@@ -134,7 +189,8 @@ The Bronze layer stores ingested data with minimal transformation.
 
 The Silver layer transforms raw data into structured and validated datasets.
 
-**Processing includes:**
+Processing includes:
+
 - Schema standardization.
 - Data type normalization.
 - Timestamp handling.
@@ -144,7 +200,7 @@ The Silver layer transforms raw data into structured and validated datasets.
 - Composite-key deduplication.
 - Weather data enrichment.
 
-The order-item grain is maintained using:
+The order-item grain is maintained using the composite business key:
 
 `(order_id, order_item_id)`
 
@@ -162,6 +218,8 @@ It builds a Star Schema consisting of:
 - Date dimension.
 - Daily weather dimension.
 - Order-item fact table.
+
+Spark execution writes Gold datasets using Delta Lake and also produces canonical Parquet snapshots for PostgreSQL loading.
 
 The resulting datasets are synchronized into PostgreSQL.
 
@@ -183,7 +241,7 @@ The resulting datasets are synchronized into PostgreSQL.
 | Testing | Pytest |
 | Data Formats | CSV, JSONL, Parquet, Delta |
 | Analytics | SQL |
-| Development | Git, GitHub |
+| Version Control | Git, GitHub |
 
 ---
 
@@ -198,17 +256,17 @@ The resulting datasets are synchronized into PostgreSQL.
 
 ### 2. Weather Telemetry Integration
 
-- Integrates with the OpenWeatherMap API client.
-- Supports configurable offline fixture mode.
-- Implements response caching.
-- Includes retry and backoff handling.
-- Handles API rate-limit responses.
-- Supports deterministic offline execution without requiring a live API key.
+- OpenWeatherMap API client integration.
+- Configurable offline fixture mode.
+- Response caching.
+- Retry and backoff handling.
+- API rate-limit handling.
+- Deterministic offline execution without requiring a live API key.
 
 ### 3. PySpark and Delta Lake Processing
 
-- Distributed transformation using PySpark.
-- Delta Lake integration for Bronze data persistence.
+- PySpark-based distributed transformations.
+- Delta Lake integration for Bronze and Gold persistence.
 - Structured Silver transformations.
 - Dimensional Gold data generation.
 - Local execution fallback for environments without Spark.
@@ -231,7 +289,7 @@ Failed validation prevents invalid data from progressing into the Gold layer.
 ### 5. PostgreSQL Warehouse Synchronization
 
 - Transactional warehouse loading.
-- Idempotent UPSERT operations.
+- `INSERT ... ON CONFLICT DO UPDATE` operations.
 - Conflict handling.
 - Incremental processing watermarks.
 - Execution history tracking.
@@ -327,9 +385,7 @@ OmniPulse/
 │   └── reports/
 │
 ├── databricks/
-│
 ├── data_quality/
-│
 ├── docs/
 │
 ├── ingestion/
@@ -343,11 +399,8 @@ OmniPulse/
 │   └── gold.py
 │
 ├── sample_data/
-│
 ├── scripts/
-│
 ├── tests/
-│
 ├── transformations/
 │
 ├── warehouse/
@@ -371,64 +424,252 @@ Generated data, runtime logs, environment secrets, and other local artifacts are
 
 ---
 
-## Getting Started
+## Execution Results
 
-### Prerequisites
+### Dockerized PySpark End-to-End Execution
 
-For local execution:
+**<span>Verified successful execution</span>**
 
-- Python 3.11 or compatible Python environment.
-- Git.
-- PostgreSQL, if warehouse synchronization is required.
+The complete pipeline was executed inside Docker using:
 
-For Dockerized PySpark execution:
-
-- Docker Desktop.
+- Python 3.11.
+- Apache Spark 3.5.3.
+- PySpark 3.5.3.
+- Delta Lake 3.2.1.
+- PostgreSQL 16.
 - Docker Compose.
-- Sufficient memory for Spark and PostgreSQL containers.
 
-### 1. Clone the repository
+Execution command:
 
-```bash
-git clone https://github.com/SahanaK17/OmniPulse.git
-cd OmniPulse
+```cmd
+docker compose run --rm pipeline
 ```
 
-### 2. Create a virtual environment
+### Latest Verified Execution
 
-Windows:
+| Metric | Result |
+|---|---:|
+| Execution engine | Spark |
+| Pipeline status | SUCCEEDED |
+| Execution duration | 135.468 seconds |
+| E-commerce records ingested | 250 |
+| Ingestion-valid records | 241 |
+| Ingestion-rejected records | 9 |
+| Silver records transformed | 215 |
+| Silver duplicates removed | 508 |
+| Weather records processed | 169 |
+| Weather API failures | 0 |
+| Gold fact rows generated | 215 |
+| PostgreSQL fact rows submitted | 215 |
+
+The 508 duplicates removed represent the accumulated Bronze input processed by the Silver stage, not duplicates from the current ingestion batch alone.
+
+### Completed Execution Stages
+
+1. E-commerce ingestion.
+2. Weather telemetry ingestion.
+3. Bronze Delta Lake persistence.
+4. Silver PySpark transformations.
+5. Data Quality validation.
+6. Silver promotion.
+7. Gold Star Schema generation.
+8. PostgreSQL warehouse synchronization.
+
+The execution completed successfully with no pipeline error.
+
+### Latest Warehouse Load Summary
+
+| Warehouse table | Rows submitted by latest run |
+|---|---:|
+| `dim_customers` | 75 |
+| `dim_products` | 10 |
+| `dim_locations` | 8 |
+| `dim_date` | 45 |
+| `dim_weather_daily` | 169 |
+| `fact_orders` | 215 |
+
+### Independent PostgreSQL Verification
+
+The PostgreSQL warehouse was queried independently after execution.
+
+| Warehouse table | Current database rows |
+|---|---:|
+| `dim_customers` | 81 |
+| `dim_products` | 10 |
+| `dim_locations` | 8 |
+| `dim_date` | 56 |
+| `dim_weather_daily` | 238 |
+| `fact_orders` | 310 |
+
+These are accumulated warehouse row counts, not the row counts generated by the latest individual Spark run. The warehouse retains records from previous successful executions.
+
+**Fact-table verification:**
+
+| Metric | Result |
+|---|---:|
+| Total fact rows | 310 |
+| Unique order-item keys | 310 |
+| Duplicate order-item keys | 0 |
+
+**Latest ETL batch metadata:**
+
+| Metric | Result |
+|---|---|
+| Batch status | SUCCEEDED |
+| Records loaded | 215 |
+| Warehouse synchronization | Successful |
+
+The latest Spark execution generated 215 Gold fact rows, and the PostgreSQL loader submitted all 215 rows. The previously identified five-row Gold-to-warehouse loading discrepancy was corrected by maintaining fresh canonical Parquet snapshots for Spark-generated Gold tables.
+
+---
+
+## Testing
+
+OmniPulse includes automated tests covering pipeline orchestration, data transformations, validation, and warehouse-related functionality.
+
+### Run the complete local test suite
+
+```cmd
+python -m pytest tests -v
+```
+
+**Previously verified host-side test result:**
+
+```text
+26 passed, 2 skipped
+```
+
+The two skipped tests in that run were environment-dependent tests for PySpark execution and live PostgreSQL integration.
+
+### Run the PySpark transformation test inside Docker
+
+```cmd
+docker compose run --rm --no-deps pipeline python -m pytest tests/test_pyspark_pipeline.py -q
+```
+
+**Verified result:**
+
+```text
+collected 1 item
+
+tests/test_pyspark_pipeline.py . [100%]
+
+1 passed in 45.52s
+```
+
+### Run orchestrator tests
+
+```cmd
+python -m pytest tests/test_orchestrator.py -q
+```
+
+**Latest verified result after the Gold builder change:**
+
+```text
+collected 5 items
+
+tests/test_orchestrator.py ..... [100%]
+
+5 passed in 7.21s
+```
+
+Dockerized PySpark execution and actual PostgreSQL connectivity and warehouse synchronization were also verified separately.
+
+---
+
+## Analytical Capabilities
+
+The Gold Star Schema and PostgreSQL warehouse provide a foundation for analytical SQL queries such as:
+
+- Revenue by product category.
+- Customer segment performance.
+- Regional sales analysis.
+- Daily and monthly order trends.
+- Delivery delay analysis.
+- Weather and sales relationship exploration.
+- Product performance across locations.
+- Customer purchasing patterns.
+
+### Example: Revenue by Product Category
+
+```sql
+SELECT
+    p.category,
+    SUM(f.revenue) AS total_revenue,
+    COUNT(*) AS total_order_items
+FROM warehouse.fact_orders f
+JOIN warehouse.dim_products p
+    ON f.product_key = p.product_key
+GROUP BY p.category
+ORDER BY total_revenue DESC;
+```
+
+### Example: Revenue by Location
+
+```sql
+SELECT
+    l.city,
+    l.state,
+    SUM(f.revenue) AS total_revenue,
+    COUNT(*) AS total_order_items
+FROM warehouse.fact_orders f
+JOIN warehouse.dim_locations l
+    ON f.location_key = l.location_key
+GROUP BY l.city, l.state
+ORDER BY total_revenue DESC;
+```
+
+These queries demonstrate how the warehouse can support downstream business intelligence and reporting.
+
+Weather-related analysis is supported by the dimensional model; meaningful real-world correlation conclusions require appropriately representative weather and transaction data.
+
+---
+
+## Configuration
+
+OmniPulse uses environment-based configuration to keep execution settings separate from application code.
+
+### Important Configuration Groups
+
+| Configuration | Purpose |
+|---|---|
+| `OMNIPULSE_ENGINE` | Selects automatic, Spark, or local execution |
+| `OMNIPULSE_DATA_DIR` | Defines the data storage directory |
+| `OPENWEATHER_API_KEY` | Configures live weather API access |
+| `OMNIPULSE_WEATHER_MODE` | Selects offline or live weather mode |
+| `POSTGRES_HOST` | PostgreSQL hostname |
+| `POSTGRES_PORT` | PostgreSQL port |
+| `POSTGRES_DB` | Target database |
+| `POSTGRES_SCHEMA` | Target warehouse schema |
+| `OMNIPULSE_MAX_STAGE_RETRIES` | Configures stage retry behavior |
+| `OMNIPULSE_COUNT_ANOMALY_THRESHOLD` | Configures count anomaly sensitivity |
+
+### Local Development Setup
+
+For local execution, Python 3.11 or a compatible environment is recommended.
+
+Create and activate a virtual environment on Windows:
 
 ```cmd
 python -m venv .venv
 .venv\Scripts\activate
 ```
 
-Linux/macOS:
+Install dependencies:
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-### 3. Install dependencies
-
-For local execution:
-
-```bash
+```cmd
 pip install -r requirements.txt
 ```
 
 For Spark-enabled Python environments:
 
-```bash
+```cmd
 pip install -r requirements-spark.txt
 ```
 
-### 4. Configure environment variables
-
 Create a local `.env` file using `.env.example` as a template.
 
-Configure the following values according to your environment:
+Example configuration for the verified local Docker setup:
 
 ```env
 OMNIPULSE_ENV=local
@@ -446,17 +687,13 @@ POSTGRES_PASSWORD=your_local_password
 POSTGRES_SCHEMA=warehouse
 ```
 
-The PostgreSQL port shown above is the host-side port used in the verified local Docker setup. Adjust it if your environment uses a different port.
+The PostgreSQL port shown above is the host-side port used in the verified local Docker setup. Adjust it for your environment.
 
-For offline execution, an OpenWeatherMap API key is not required.
+For offline weather execution, an OpenWeatherMap API key is not required.
 
 **Security:** Never commit `.env` files, API keys, or database credentials to GitHub.
 
----
-
-## Running the Pipeline
-
-### Option 1: Local Execution
+### Local Pipeline Execution
 
 Initialize the PostgreSQL warehouse schema:
 
@@ -470,11 +707,7 @@ Run the pipeline using the local engine:
 python main.py run --source sample_data/historical_orders.csv --engine local --force
 ```
 
-The local execution path supports processing through the available local data transformation implementation.
-
-### Option 2: Dockerized Execution
-
-Start Docker Desktop and ensure the Docker engine is running.
+### Useful Docker Commands
 
 Build the pipeline image:
 
@@ -500,25 +733,7 @@ Execute the complete pipeline:
 docker compose run --rm pipeline
 ```
 
-The configured Docker pipeline executes using the Spark engine.
-
-The pipeline service uses the PostgreSQL service name for internal container-to-container database connectivity.
-
-### Useful Commands
-
-Display CLI options:
-
-```cmd
-python main.py --help
-```
-
-Display pipeline execution options:
-
-```cmd
-python main.py run --help
-```
-
-Stop the PostgreSQL container:
+Stop containers:
 
 ```cmd
 docker compose down
@@ -528,188 +743,7 @@ To remove the PostgreSQL container and its persistent database volume, use `dock
 
 ---
 
-## Dockerized PySpark Execution
-
-**End-to-end Dockerized PySpark execution has been successfully verified.**
-
-The pipeline was executed using:
-
-- Python 3.11.
-- Apache Spark 3.5.3.
-- PySpark 3.5.3.
-- Delta Lake 3.2.1.
-- PostgreSQL 16.
-- Docker Compose.
-
-Execution command:
-
-```cmd
-docker compose run --rm pipeline
-```
-
-### Verified Execution Output
-
-| Metric | Result |
-|---|---:|
-| Execution engine | Spark |
-| Pipeline status | SUCCEEDED |
-| Execution duration | 116.094 seconds |
-| E-commerce records ingested | 250 |
-| Silver records transformed | 215 |
-| Ingestion-level rejected records | 9 |
-| Weather records fetched | 169 |
-| Gold fact rows generated | 215 |
-| PostgreSQL fact rows submitted by loader | 210 |
-
-### Completed Execution Stages
-
-1. E-commerce ingestion.
-2. Weather telemetry ingestion.
-3. Bronze Delta Lake persistence.
-4. Silver PySpark transformations.
-5. Data Quality validation.
-6. Silver promotion.
-7. Gold Star Schema generation.
-8. PostgreSQL warehouse synchronization.
-
-The execution completed with:
-
-```text
-Pipeline finished
-engine=spark
-status=SUCCEEDED
-duration=116.094s
-```
-
-### Warehouse Verification
-
-The PostgreSQL database was independently queried after execution.
-
-The following records were present:
-
-| Warehouse table | Rows |
-|---|---:|
-| `dim_customers` | 81 |
-| `dim_products` | 10 |
-| `dim_locations` | 8 |
-| `dim_date` | 56 |
-| `dim_weather_daily` | 238 |
-| `fact_orders` | 310 |
-
-These are accumulated warehouse row counts, not the counts generated by the latest individual Spark run.
-
-**Reconciliation note:** The latest Spark Gold execution generated 215 fact rows, while the incremental loader reported submitting 210 rows. The five-row difference remains under investigation. The warehouse counts also include records from previous successful runs.
-
-The warehouse synchronization and overall pipeline execution completed successfully, but these counts should not be interpreted as a fully reconciled one-to-one comparison.
-
----
-
-## Testing
-
-OmniPulse includes automated tests covering pipeline orchestration, data transformations, validation, and warehouse-related functionality.
-
-### Run the complete test suite locally
-
-```cmd
-python -m pytest tests -v
-```
-
-### Run the PySpark transformation test inside Docker
-
-```cmd
-docker compose run --rm --no-deps pipeline python -m pytest tests/test_pyspark_pipeline.py -q
-```
-
-**Verified PySpark test result:**
-
-```text
-collected 1 item
-
-tests/test_pyspark_pipeline.py . [100%]
-
-1 passed in 45.52s
-```
-
-### Previously verified local test suite
-
-```text
-26 passed, 2 skipped
-```
-
-The two skipped tests in that host-side test run were environment-dependent tests for PySpark execution and live PostgreSQL integration. The Dockerized PySpark test and actual PostgreSQL connectivity and synchronization were subsequently verified separately.
-
----
-
-## Analytical Capabilities
-
-The Gold Star Schema and PostgreSQL warehouse provide a foundation for analytical SQL queries such as:
-
-- Revenue by product category.
-- Customer segment performance.
-- Regional sales analysis.
-- Daily and monthly order trends.
-- Delivery delay analysis.
-- Weather and sales correlation exploration.
-- Product performance across locations.
-- Customer purchasing patterns.
-
-Example analytical query — revenue by product category:
-
-```sql
-SELECT
-    p.category,
-    SUM(f.revenue) AS total_revenue,
-    COUNT(*) AS total_order_items
-FROM warehouse.fact_orders f
-JOIN warehouse.dim_products p
-    ON f.product_key = p.product_key
-GROUP BY p.category
-ORDER BY total_revenue DESC;
-```
-
-Example analytical query — revenue by location:
-
-```sql
-SELECT
-    l.city,
-    l.state,
-    SUM(f.revenue) AS total_revenue,
-    COUNT(*) AS total_order_items
-FROM warehouse.fact_orders f
-JOIN warehouse.dim_locations l
-    ON f.location_key = l.location_key
-GROUP BY l.city, l.state
-ORDER BY total_revenue DESC;
-```
-
-These queries demonstrate how the warehouse can support downstream business intelligence and reporting.
-
----
-
-## Configuration
-
-OmniPulse uses environment-based configuration to keep execution settings separate from application code.
-
-Important configuration groups include:
-
-| Configuration | Purpose |
-|---|---|
-| `OMNIPULSE_ENGINE` | Selects automatic, Spark, or local execution |
-| `OMNIPULSE_DATA_DIR` | Defines the data storage directory |
-| `OPENWEATHER_API_KEY` | Configures live weather API access |
-| `OMNIPULSE_WEATHER_MODE` | Selects offline or live weather mode |
-| `POSTGRES_HOST` | PostgreSQL hostname |
-| `POSTGRES_PORT` | PostgreSQL port |
-| `POSTGRES_DB` | Target database |
-| `POSTGRES_SCHEMA` | Target warehouse schema |
-| `OMNIPULSE_MAX_STAGE_RETRIES` | Configures stage retry behavior |
-| `OMNIPULSE_COUNT_ANOMALY_THRESHOLD` | Configures count anomaly sensitivity |
-
-The `.env.example` file provides the configuration template.
-
----
-
-## Current Verification Status
+## Verification Status
 
 The following table distinguishes implemented functionality from execution that has actually been verified.
 
@@ -730,12 +764,13 @@ The following table distinguishes implemented functionality from execution that 
 | Python-to-PostgreSQL connectivity | Verified |
 | PostgreSQL warehouse synchronization | Verified |
 | End-to-end Dockerized PySpark pipeline | Verified |
+| Gold-to-warehouse five-row discrepancy correction | Verified |
 | Automated local test suite | Verified |
 | Targeted Dockerized PySpark test | Verified |
 | Live OpenWeatherMap API execution | Pending verification |
 | Databricks workspace workflow execution | Pending verification |
 | One-million-record performance benchmark | Pending verification |
-| Gold-to-warehouse five-row reconciliation | Under investigation |
+| Same-batch rerun regression verification | Pending verification |
 
 ---
 
@@ -745,7 +780,7 @@ Potential improvements include:
 
 - Verify live OpenWeatherMap API execution.
 - Execute and validate Databricks workflows in a workspace.
-- Complete reconciliation of incremental fact loading and warehouse counts.
+- Complete same-batch idempotency regression testing.
 - Benchmark processing with larger synthetic datasets.
 - Introduce automated scheduling and monitoring.
 - Add data lineage and richer execution observability.

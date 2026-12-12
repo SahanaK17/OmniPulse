@@ -64,45 +64,73 @@ class GoldBuilder:
                 silver_weather_df = spark.read.parquet(str(silver_weather_dir))
                 use_delta = False
 
+            
             spark_tables = build_gold_star_schema_spark(silver_orders_df, silver_weather_df)
             table_counts: dict[str, int] = {}
             pandas_tables: dict[str, pd.DataFrame] = {}
 
             for name, sdf in spark_tables.items():
                 out_dir = self.settings.gold_dir / name
+                out_dir.mkdir(parents=True, exist_ok=True)
+
                 if use_delta:
                     sdf.write.format("delta").mode("overwrite").save(str(out_dir))
                 else:
                     sdf.write.mode("overwrite").parquet(str(out_dir))
+
                 pdf = sdf.toPandas()
+
+                # Save the latest Spark output as the canonical
+                # Parquet snapshot consumed by the PostgreSQL loader.
+                pdf.to_parquet(out_dir / f"{name}.parquet", index=False)
+
                 pandas_tables[name] = pdf
                 table_counts[name] = len(pdf)
 
             if validate_ri:
-                self.dq_validator.validate_gold_referential_integrity(pandas_tables, run_id=run_id)
+                self.dq_validator.validate_gold_referential_integrity(
+                    pandas_tables, run_id=run_id
+                )
+
         else:
             orders_path = silver_orders_dir / "orders_clean.parquet"
             weather_path = silver_weather_dir / "weather_daily.parquet"
+
             silver_orders_pdf = pd.read_parquet(orders_path)
             silver_weather_pdf = (
-                pd.read_parquet(weather_path) if weather_path.exists() else pd.DataFrame()
+                pd.read_parquet(weather_path)
+                if weather_path.exists()
+                else pd.DataFrame()
             )
 
-            pandas_tables = build_gold_star_schema_local(silver_orders_pdf, silver_weather_pdf)
+            pandas_tables = build_gold_star_schema_local(
+                silver_orders_pdf, silver_weather_pdf
+            )
+
             if validate_ri:
-                self.dq_validator.validate_gold_referential_integrity(pandas_tables, run_id=run_id)
+                self.dq_validator.validate_gold_referential_integrity(
+                    pandas_tables, run_id=run_id
+                )
 
             table_counts = {}
+
             for name, pdf in pandas_tables.items():
                 out_dir = self.settings.gold_dir / name
                 out_dir.mkdir(parents=True, exist_ok=True)
+
                 pdf.to_parquet(out_dir / f"{name}.parquet", index=False)
                 table_counts[name] = len(pdf)
 
-        logger.info("Gold star schema built (engine=%s): %s", self.engine, table_counts)
+        logger.info(
+            "Gold star schema built (engine=%s): %s",
+            self.engine,
+            table_counts,
+        )
+
         return GoldBuildSummary(
             run_id=run_id,
             engine=self.engine,
             table_counts=table_counts,
             gold_dir=str(self.settings.gold_dir),
         )
+

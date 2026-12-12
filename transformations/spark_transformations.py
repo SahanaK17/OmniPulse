@@ -279,13 +279,29 @@ def build_gold_star_schema_spark(
         .select("date_key", "full_date", "day", "month", "quarter", "year", "weekday")
     )
 
+    
+    # Build weather dimension using explicitly aliased DataFrames.
+    weather_source = silver_weather_df.alias("sw")
+    weather_locations = dim_locations.alias("wl")
+
     dim_weather_daily = (
-        silver_weather_df.join(
-            dim_locations,
-            silver_weather_df["canonical_city"] == dim_locations["city"],
+        weather_source.join(
+            weather_locations,
+            F.col("sw.canonical_city") == F.col("wl.city"),
             "inner",
         )
-        .withColumn("weather_key", _surrogate_key_expr("location_key", "weather_date"))
+        .select(
+            F.col("wl.location_key").alias("location_key"),
+            F.col("sw.weather_date").alias("weather_date"),
+            F.col("sw.average_temperature").alias("average_temperature"),
+            F.col("sw.precipitation").alias("precipitation"),
+            F.col("sw.average_wind_speed").alias("average_wind_speed"),
+            F.col("sw.weather_condition").alias("weather_condition"),
+        )
+        .withColumn(
+            "weather_key",
+            _surrogate_key_expr("location_key", "weather_date"),
+        )
         .select(
             "weather_key",
             "location_key",
@@ -297,37 +313,58 @@ def build_gold_star_schema_spark(
         )
     )
 
+    # Use distinct aliases for every fact-table join.
+    orders = silver_orders_df.alias("o")
+    customers = dim_customers.alias("c")
+    products = dim_products.alias("p")
+    locations = dim_locations.alias("fl")
+    dates = dim_date.alias("d")
+    weather = dim_weather_daily.alias("w")
+
     fact_orders = (
-        silver_orders_df.join(dim_customers, "customer_id", "inner")
-        .join(dim_products.select("product_key", "product_id"), "product_id", "inner")
+        orders
         .join(
-            dim_locations,
-            (silver_orders_df["canonical_city"] == dim_locations["city"])
-            & (silver_orders_df["canonical_state"] == dim_locations["state"])
-            & (silver_orders_df["canonical_pincode"] == dim_locations["pincode"]),
+            customers,
+            F.col("o.customer_id") == F.col("c.customer_id"),
             "inner",
         )
-        .join(dim_date.select("date_key", "full_date"), silver_orders_df["order_date"] == dim_date["full_date"], "inner")
         .join(
-            dim_weather_daily.select("weather_key", "location_key", "weather_date"),
-            (dim_locations["location_key"] == dim_weather_daily["location_key"])
-            & (silver_orders_df["order_date"] == dim_weather_daily["weather_date"]),
+            products,
+            F.col("o.product_id") == F.col("p.product_id"),
+            "inner",
+        )
+        .join(
+            locations,
+            (F.col("o.canonical_city") == F.col("fl.city"))
+            & (F.col("o.canonical_state") == F.col("fl.state"))
+            & (F.col("o.canonical_pincode") == F.col("fl.pincode")),
+            "inner",
+        )
+        .join(
+            dates,
+            F.col("o.order_date") == F.col("d.full_date"),
+            "inner",
+        )
+        .join(
+            weather,
+            (F.col("fl.location_key") == F.col("w.location_key"))
+            & (F.col("o.order_date") == F.col("w.weather_date")),
             "left",
         )
         .select(
-            "order_id",
-            "order_item_id",
-            "customer_key",
-            "product_key",
-            dim_locations["location_key"].alias("location_key"),
-            "date_key",
-            "weather_key",
-            "quantity",
-            F.round(F.col("order_amount"), 2).alias("revenue"),
-            "delivery_delay_mins",
-            "order_status",
-            "updated_at",
-            "ingested_at",
+            F.col("o.order_id").alias("order_id"),
+            F.col("o.order_item_id").alias("order_item_id"),
+            F.col("c.customer_key").alias("customer_key"),
+            F.col("p.product_key").alias("product_key"),
+            F.col("fl.location_key").alias("location_key"),
+            F.col("d.date_key").alias("date_key"),
+            F.col("w.weather_key").alias("weather_key"),
+            F.col("o.quantity").alias("quantity"),
+            F.round(F.col("o.order_amount"), 2).alias("revenue"),
+            F.col("o.delivery_delay_mins").alias("delivery_delay_mins"),
+            F.col("o.order_status").alias("order_status"),
+            F.col("o.updated_at").alias("updated_at"),
+            F.col("o.ingested_at").alias("ingested_at"),
         )
     )
 
