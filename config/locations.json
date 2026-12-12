@@ -1,0 +1,84 @@
+{
+  "locations": [
+    {
+      "canonical_city": "Bengaluru",
+      "aliases": ["bangalore", "bengaluru", "blr"],
+      "state": "Karnataka",
+      "pincode": "560001",
+      "country": "IN",
+      "owm_query": "Bengaluru,IN",
+      "lat": 12.9716,
+      "lon": 77.5946
+    },
+    {
+      "canonical_city": "Mumbai",
+      "aliases": ["mumbai", "bombay", "bom"],
+      "state": "Maharashtra",
+      "pincode": "400001",
+      "country": "IN",
+      "owm_query": "Mumbai,IN",
+      "lat": 19.0760,
+      "lon": 72.8777
+    },
+    {
+      "canonical_city": "Delhi",
+      "aliases": ["delhi", "new delhi", "del"],
+      "state": "Delhi",
+      "pincode": "110001",
+      "country": "IN",
+      "owm_query": "Delhi,IN",
+      "lat": 28.6139,
+      "lon": 77.2090
+    },
+    {
+      "canonical_city": "Hyderabad",
+      "aliases": ["hyderabad", "hyd"],
+      "state": "Telangana",
+      "pincode": "500001",
+      "country": "IN",
+      "owm_query": "Hyderabad,IN",
+      "lat": 17.3850,
+      "lon": 78.4867
+    },
+    {
+      "canonical_city": "Chennai",
+      "aliases": ["chennai", "madras", "maa"],
+      "state": "Tamil Nadu",
+      "pincode": "600001",
+      "country": "IN",
+      "owm_query": "Chennai,IN",
+      "lat": 13.0827,
+      "lon": 80.2707
+    },
+    {
+      "canonical_city": "Pune",
+      "aliases": ["pune", "poona", "pnq"],
+      "state": "Maharashtra",
+      "pincode": "411001",
+      "country": "IN",
+      "owm_query": "Pune,IN",
+      "lat": 18.5204,
+      "lon": 73.8567
+    },
+    {
+      "canonical_city": "Kolkata",
+      "aliases": ["kolkata", "calcutta", "ccu"],
+      "state": "West Bengal",
+      "pincode": "700001",
+      "country": "IN",
+      "owm_query": "Kolkata,IN",
+      "lat": 22.5726,
+      "lon": 88.3639
+    },
+    {
+      "canonical_city": "Ahmedabad",
+      "aliases": ["ahmedabad", "amd"],
+      "state": "Gujarat",
+      "pincode": "380001",
+      "country": "IN",
+      "owm_query": "Ahmedabad,IN",
+      "lat": 23.0225,
+      "lon": 72.5714
+    }
+  ]
+}

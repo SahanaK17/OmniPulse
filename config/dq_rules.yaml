@@ -1,0 +1,65 @@
+version: 1
+orders:
+  required_columns:
+    - order_id
+    - order_item_id
+    - customer_id
+    - product_id
+    - product_name
+    - category
+    - order_timestamp
+    - updated_at
+    - quantity
+    - unit_price
+    - discount
+    - order_amount
+    - shipping_city
+    - shipping_state
+    - shipping_pincode
+    - order_status
+    - delivery_delay_mins
+  critical_non_null:
+    - order_id
+    - order_item_id
+    - customer_id
+    - product_id
+    - order_timestamp
+    - updated_at
+    - shipping_city
+  primary_key:
+    - order_id
+    - order_item_id
+  numeric_bounds:
+    quantity_min: 1
+    unit_price_min: 0.01
+    discount_min: 0.0
+    order_amount_min: 0.0
+    delivery_delay_mins_min: 0
+  valid_statuses:
+    - PLACED
+    - SHIPPED
+    - DELIVERED
+    - CANCELLED
+    - RETURNED
+  max_count_change_ratio: 0.5
+
+weather:
+  required_columns:
+    - city
+    - temperature_c
+    - humidity_pct
+    - precipitation_mm
+    - wind_speed_mps
+    - weather_condition
+    - observed_at
+  critical_non_null:
+    - city
+    - observed_at
+    - weather_condition
+  numeric_bounds:
+    temperature_c_min: -60.0
+    temperature_c_max: 65.0
+    humidity_pct_min: 0.0
+    humidity_pct_max: 100.0
+    precipitation_mm_min: 0.0
+    wind_speed_mps_min: 0.0

@@ -1,0 +1,4 @@
+# Optional / Docker PySpark & Delta Lake Dependencies
+# Included automatically in Dockerfile (Python 3.11 + OpenJDK 17)
+pyspark==3.5.3
+delta-spark==3.2.1
